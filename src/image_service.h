@@ -16,6 +16,7 @@
 
 #pragma once
 
+#include <functional>
 #include <mutex>
 #include <string>
 #include "config.h"
@@ -70,6 +71,13 @@ public:
     std::unique_ptr<OverlayBDMetric> metrics;
     ExporterServer *exporter = nullptr;
     ApiServer *api_server = nullptr;
+    // Optional hooks for daemons (e.g. overlaybd-ublkd) that persist device
+    // config digests across restarts and must track live snapshot transitions.
+    std::function<int(const std::string &config_path,
+                      const std::string &next_config_bytes)>
+        on_snapshot_prepare;
+    std::function<void(const std::string &config_path, bool committed)>
+        on_snapshot_finish;
 
 private:
     IFileSystem *select_remote_fs(bool *accel_enabled = nullptr);
