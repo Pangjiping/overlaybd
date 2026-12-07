@@ -506,7 +506,9 @@ public:
                        std::string_view) override {
         std::string target(req.target());
         std::string body, body_err;
-        int body_code = read_body(req, body, body_err);
+        int body_code = (req.verb() == photon::net::http::Verb::POST)
+                            ? read_body(req, body, body_err)
+                            : 0;
         int code = 404;
         std::string msg = ublkd_msg_error("unknown endpoint: " + target);
 
@@ -558,6 +560,10 @@ private:
     static int read_body(photon::net::http::Request &req, std::string &body,
                          std::string &err) {
         body.clear();
+        // Photon's body_size() returns SIZE_MAX when Content-Length is absent
+        // and Connection: close is set (response-only close-delimited framing).
+        if (req.headers.find("Content-Length") == req.headers.end())
+            return 0;
         size_t n = req.body_size();
         if (n == 0)
             return 0;
